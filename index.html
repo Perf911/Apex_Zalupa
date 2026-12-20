@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111315">
+<title>Учёт смен</title>
+
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Смены">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.svg">
+<link rel="icon" type="image/svg+xml" href="./icon-192.svg">
+
+<style>
+  :root {
+    --bg: #111315;
+    --surface: #1a1d20;
+    --surface-2: #22262a;
+    --border: #2f353b;
+    --text: #eef0f2;
+    --muted: #8b9299;
+    --accent-soft: #2a2618;
+    --accent-border: #4a4025;
+    --accent-text: #ead9a6;
+    --danger-soft: #2a1c1a;
+    --danger-border: #4a2a26;
+    --danger-text: #d99a93;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+
+  header {
+    padding: 20px 16px; text-align: center;
+    font-size: 19px; font-weight: 700; letter-spacing: .4px;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10;
+  }
+
+  main { flex: 1; padding: 22px 18px 40px; overflow-y: auto; }
+
+  .btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; min-height: 76px; padding: 20px;
+    margin-bottom: 16px; border: 2px solid var(--border);
+    border-radius: 20px; font-size: 20px; font-weight: 600;
+    cursor: pointer; transition: background .12s, border-color .12s, transform .05s;
+    color: var(--text); background: var(--surface);
+    text-align: center; line-height: 1.2;
+  }
+  .btn:active { background: var(--surface-2); transform: scale(0.985); }
+  .btn[disabled] { opacity: .45; pointer-events: none; }
+
+  .btn-primary {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+  }
+  .btn-primary:active { background: #332d1c; }
+
+  .btn-danger {
+    background: transparent;
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+    min-height: 64px; font-size: 17px;
+  }
+
+  .btn-small { min-height: 64px; font-size: 17px; }
+
+  .field { margin-bottom: 20px; }
+  .field label {
+    display: block; font-size: 15px; color: var(--muted);
+    margin-bottom: 9px; letter-spacing: .2px;
+  }
+  .field input, .field select {
+    width: 100%; padding: 18px 16px; font-size: 21px;
+    background: var(--surface); color: var(--text);
+    border: 2px solid var(--border); border-radius: 16px; outline: none;
+    min-height: 64px;
+  }
+  .field input:focus { border-color: var(--accent-border); }
+
+  .segmented { display: flex; gap: 10px; }
+  .segmented button {
+    flex: 1; min-height: 68px; padding: 16px;
+    font-size: 18px; font-weight: 600;
+    border: 2px solid var(--border); background: var(--surface);
+    color: var(--muted); border-radius: 16px; cursor: pointer;
+    transition: all .12s;
+  }
+  .segmented button.active {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: var(--accent-border);
+  }
+
+  .back {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 2px solid var(--border);
+    color: var(--text); font-size: 17px; font-weight: 500;
+    padding: 14px 20px; margin-bottom: 18px; cursor: pointer;
+    border-radius: 14px; min-height: 56px;
+  }
+  .back:active { background: var(--surface-2); }
+
+  .periods {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; margin-bottom: 20px;
+  }
+  .periods button {
+    min-height: 64px; padding: 12px 6px; font-size: 15px; font-weight: 600;
+    border: 2px solid var(--border); background: var(--surface);
+    color: var(--muted); border-radius: 14px; cursor: pointer;
+    transition: all .12s; line-height: 1.15;
+  }
+  .periods button.active {
+    background: var(--surface-2); color: var(--text);
+    border-color: #4b525a;
+  }
+
+  .month-bar { display: flex; align-items: stretch; gap: 10px; margin-bottom: 18px; }
+  .month-bar button {
+    background: var(--surface); border: 2px solid var(--border);
+    color: var(--text); border-radius: 14px;
+    min-width: 64px; font-size: 26px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .month-bar button:active { background: var(--surface-2); }
+  .month-bar button[disabled] { opacity: .3; pointer-events: none; }
+  .month-bar .month-label {
+    flex: 1; text-align: center; font-weight: 700; font-size: 18px;
+    background: var(--surface); border: 2px solid var(--border);
+    border-radius: 14px; padding: 14px 8px; min-height: 64px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .month-bar .month-label small {
+    display: block; font-weight: 400; color: var(--muted);
+    font-size: 12px; margin-top: 3px;
+  }
+
+  .card {
+    background: var(--surface); border: 2px solid var(--border);
+    border-radius: 18px; padding: 18px; margin-bottom: 14px;
+  }
+  .card .top {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; gap: 12px;
+  }
+  .card .date { font-weight: 600; font-size: 17px; line-height: 1.3; }
+  .card .row {
+    display: flex; justify-content: space-between;
+    font-size: 16px; color: var(--muted); margin-top: 8px;
+  }
+  .card .row b { color: var(--text); font-weight: 600; font-size: 17px; }
+  .card .tag {
+    display: inline-block; font-size: 12px; padding: 3px 9px;
+    border-radius: 7px; background: var(--surface-2);
+    color: var(--muted); margin-top: 4px; font-weight: 500;
+  }
+  .card .tag.crimea { background: #262033; color: #b3a1c9; }
+
+  .card .del {
+    background: var(--danger-soft); border: 2px solid var(--danger-border);
+    color: var(--danger-text); font-size: 20px; cursor: pointer;
+    min-width: 60px; min-height: 60px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .card .del:active { background: #3a2422; }
+
+  .summary {
+    background: var(--surface); border: 2px solid var(--border);
+    border-radius: 20px; padding: 22px; margin-bottom: 20px;
+  }
+  .summary .label {
+    font-size: 13px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600;
+  }
+  .summary .total-money {
+    font-size: 38px; font-weight: 800; margin: 12px 0 6px;
+    color: var(--accent-text); letter-spacing: -.8px;
+  }
+  .summary .sub {
+    display: flex; justify-content: space-between; font-size: 16px;
+    color: var(--muted); margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .summary .sub b { color: var(--text); font-weight: 600; }
+  .summary.alltime .total-money { color: #a9c7a1; }
+
+  .empty {
+    text-align: center; color: var(--muted);
+    padding: 60px 20px; font-size: 17px; line-height: 1.5;
+  }
+
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+    background: var(--surface-2); border: 2px solid var(--border);
+    color: var(--text); padding: 14px 26px; border-radius: 14px;
+    font-weight: 600; font-size: 16px; opacity: 0;
+    transition: opacity .2s; pointer-events: none; z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+  .toast.error { border-color: var(--danger-border); color: var(--danger-text); }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; padding: 24px;
+  }
+  .modal {
+    background: var(--surface); border: 2px solid var(--border);
+    border-radius: 20px; padding: 24px; width: 100%; max-width: 380px;
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 19px; font-weight: 700; }
+  .modal p { margin: 0 0 22px; color: var(--muted); font-size: 16px; line-height: 1.45; }
+  .modal .actions { display: flex; gap: 12px; }
+  .modal .actions button {
+    flex: 1; min-height: 64px; padding: 16px;
+    border-radius: 14px; border: 2px solid var(--border);
+    font-size: 17px; font-weight: 600; cursor: pointer;
+    background: var(--surface-2); color: var(--text);
+  }
+  .modal .actions button:active { opacity: .8; }
+  .modal .ok {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+  }
+</style>
+</head>
+<body>
+
+<header id="header">Учёт смен</header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+<div id="modalRoot"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  const RATES = {
+    ordinary: { pos: 14, ton: 100, name: 'Обычный' },
+    crimea:   { pos: 15, ton: 250, name: 'Крым' }
+  };
+  const STORAGE_KEY = 'shift_records_v1';
+
+  let records = load();
+  let currentView = 'home';
+  let currentPeriod = 'month';
+  let selectedType = 'ordinary';
+  let customFrom = '';
+  let customTo = '';
+  let archiveMonth = '';
+  let isSaving = false;
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch (e) { return []; }
+  }
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
+
+  function fmtDate(d) {
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function parseDate(s) { const a = s.split('-').map(Number); return new Date(a[0], a[1]-1, a[2]); }
+  function humanDate(s) {
+    const d = parseDate(s);
+    const m = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+    return d.getDate() + ' ' + m[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function monthLabel(ym) {
+    const a = ym.split('-').map(Number);
+    const n = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+    return n[a[1]-1] + ' ' + a[0];
+  }
+  function shiftDate() {
+    const now = new Date();
+    if (now.getHours() < 12) now.setDate(now.getDate() - 1);
+    return fmtDate(now);
+  }
+  function calcMoney(rec) {
+    const r = RATES[rec.type];
+    return rec.positions * r.pos + (rec.tonnage / 1000) * r.ton;
+  }
+
+  function getPeriodRange(period) {
+    const now = new Date();
+    const s = new Date(now); s.setHours(0,0,0,0);
+    const e = new Date(now); e.setHours(23,59,59,999);
+    if (period === 'day')   return [fmtDate(s), fmtDate(e)];
+    if (period === 'week') { const d = (s.getDay()+6)%7; s.setDate(s.getDate()-d); return [fmtDate(s), fmtDate(e)]; }
+    if (period === 'month') { s.setDate(1); return [fmtDate(s), fmtDate(e)]; }
+    if (period === 'year')  { s.setMonth(0,1); return [fmtDate(s), fmtDate(e)]; }
+    if (period === 'all')   return ['0000-01-01','9999-12-31'];
+    if (period === 'custom') return [customFrom || '0000-01-01', customTo || '9999-12-31'];
+    return ['0000-01-01','9999-12-31'];
+  }
+  function filterRecords(period) {
+    const r = getPeriodRange(period);
+    return records.filter(x => x.date >= r[0] && x.date <= r[1])
+                  .sort((a,b) => b.date.localeCompare(a.date));
+  }
+  function filterByMonth(ym) {
+    return records.filter(x => x.date.slice(0,7) === ym)
+                  .sort((a,b) => b.date.localeCompare(a.date));
+  }
+  function getMonthsWithData() {
+    const s = {}; records.forEach(r => { s[r.date.slice(0,7)] = true; });
+    return Object.keys(s).sort((a,b) => b.localeCompare(a));
+  }
+
+  const app = document.getElementById('app');
+  const header = document.getElementById('header');
+
+  function render() {
+    if (currentView === 'home') renderHome();
+    else if (currentView === 'add') renderAdd();
+    else if (currentView === 'results') renderResults();
+    else if (currentView === 'archive') renderArchive();
+  }
+
+  function renderHome() {
+    header.textContent = 'Учёт смен';
+    app.innerHTML =
+      '<button class="btn btn-primary" id="btnResults">Результаты</button>' +
+      '<button class="btn" id="btnAdd">Записать</button>' +
+      '<button class="btn" id="btnArchive">Архив по месяцам</button>' +
+      '<div style="margin-top:32px;text-align:center;color:var(--muted);font-size:14px;line-height:1.7;">' +
+        'Сегодня: ' + humanDate(shiftDate()) +
+        '<br><span style="opacity:.65">Смена привязана ко дню прихода</span></div>';
+  }
+
+  function renderAdd() {
+    header.textContent = 'Записать смену';
+    app.innerHTML =
+      '<button class="back" id="btnBack">← Назад</button>' +
+      '<div class="field"><label>Дата смены (день прихода)</label>' +
+        '<input type="date" id="date" value="' + shiftDate() + '"></div>' +
+      '<div class="field"><label>Тип</label>' +
+        '<div class="segmented" id="seg">' +
+          '<button data-type="ordinary" class="' + (selectedType==='ordinary'?'active':'') + '">Обычный</button>' +
+          '<button data-type="crimea" class="' + (selectedType==='crimea'?'active':'') + '">Крым</button>' +
+        '</div></div>' +
+      '<div class="field"><label>Позиции, шт.</label>' +
+        '<input type="number" id="positions" inputmode="numeric" placeholder="0" min="0"></div>' +
+      '<div class="field"><label>Тоннаж, кг</label>' +
+        '<input type="number" id="tonnage" inputmode="numeric" placeholder="0" min="0"></div>' +
+      '<button class="btn btn-primary" id="btnSave" style="margin-top:6px;">Сохранить</button>';
+    isSaving = false;
+  }
+
+  function submitRecord() {
+    if (isSaving) return;
+    const date = document.getElementById('date').value;
+    const positions = parseFloat(document.getElementById('positions').value) || 0;
+    const tonnage = parseFloat(document.getElementById('tonnage').value) || 0;
+
+    if (!date) { toast('Укажите дату', true); return; }
+    if (positions === 0 && tonnage === 0) { toast('Введите позиции или тоннаж', true); return; }
+
+    isSaving = true;
+    const saveBtn = document.getElementById('btnSave');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Сохранено'; }
+
+    const existing = records.find(r => r.date === date && r.type === selectedType);
+    if (existing) { existing.positions += positions; existing.tonnage += tonnage; }
+    else records.push({ date, type: selectedType, positions, tonnage });
+
+    save();
+
+    const ym = date.slice(0,7);
+    const nowYm = new Date().getFullYear() + '-' + String(new Date().getMonth()+1).padStart(2,'0');
+    if (ym === nowYm) {
+      currentPeriod = 'month';
+    } else {
+      currentPeriod = 'custom';
+      customFrom = ym + '-01';
+      const lastDay = new Date(Number(ym.slice(0,4)), Number(ym.slice(5,7)), 0).getDate();
+      customTo = ym + '-' + String(lastDay).padStart(2,'0');
+    }
+
+    currentView = 'results';
+    app.scrollTop = 0;
+    render();
+    toast('Сохранено');
+
+    requestAnimationFrame(() => {
+      if (currentView === 'results') render();
+      isSaving = false;
+    });
+  }
+
+  function renderResults() {
+    header.textContent = 'Результаты';
+    const filtered = filterRecords(currentPeriod);
+
+    let totalPos = 0, totalTon = 0, totalMoney = 0;
+    filtered.forEach(r => { totalPos += r.positions; totalTon += r.tonnage; totalMoney += calcMoney(r); });
+
+    const byDay = {};
+    filtered.forEach(r => { if (!byDay[r.date]) byDay[r.date] = []; byDay[r.date].push(r); });
+    const days = Object.keys(byDay).sort((a,b) => b.localeCompare(a));
+
+    const periodNames = { day:'Сегодня', week:'Неделя', month:'Месяц', year:'Год', all:'Всё время', custom:'Период' };
+
+    let html = '<button class="back" id="btnBack">← Назад</button>';
+    html += '<div class="periods" id="periods">' +
+      ['day','week','month','year','all','custom'].map(p =>
+        '<button data-p="' + p + '" class="' + (currentPeriod===p?'active':'') + '">' + periodNames[p] + '</button>'
+      ).join('') + '</div>';
+
+    if (currentPeriod === 'custom') {
+      html +=
+        '<div class="field"><label>С</label><input type="date" id="from" value="' + customFrom + '"></div>' +
+        '<div class="field"><label>По</label><input type="date" id="to" value="' + customTo + '"></div>' +
+        '<button class="btn btn-small" id="btnApply" style="margin-bottom:20px;">Применить</button>';
+    }
+
+    html +=
+      '<div class="summary">' +
+        '<div class="label">' + periodNames[currentPeriod] + '</div>' +
+        '<div class="total-money">' + totalMoney.toFixed(2) + ' ₽</div>' +
+        '<div class="sub"><span>Позиций: <b>' + totalPos + '</b></span>' +
+        '<span>Тоннаж: <b>' + totalTon.toLocaleString('ru') + ' кг</b></span></div>' +
+      '</div>';
+
+    if (days.length === 0) {
+      html += '<div class="empty">Пока нет записей<br>за этот период</div>';
+    } else {
+      days.forEach(d => {
+        byDay[d].forEach(r => {
+          const m = calcMoney(r);
+          const tagClass = r.type === 'crimea' ? 'crimea' : '';
+          html +=
+            '<div class="card">' +
+              '<div class="top">' +
+                '<div><div class="date">' + humanDate(r.date) + '</div>' +
+                  '<span class="tag ' + tagClass + '">' + RATES[r.type].name + '</span></div>' +
+                '<button class="del" data-del-date="' + r.date + '" data-del-type="' + r.type + '">✕</button>' +
+              '</div>' +
+              '<div class="row"><span>Позиции</span><b>' + r.positions + ' шт.</b></div>' +
+              '<div class="row"><span>Тоннаж</span><b>' + r.tonnage.toLocaleString('ru') + ' кг</b></div>' +
+              '<div class="row"><span>К оплате</span><b>' + m.toFixed(2) + ' ₽</b></div>' +
+            '</div>';
+        });
+      });
+      html += '<div style="margin-top:26px;"><button class="btn btn-danger" id="btnClearAll">Очистить все данные</button></div>';
+    }
+
+    app.innerHTML = html;
+  }
+
+  function renderArchive() {
+    header.textContent = 'Архив по месяцам';
+    const months = getMonthsWithData();
+    if (months.length === 0) {
+      app.innerHTML =
+        '<button class="back" id="btnBack">← Назад</button>' +
+        '<div class="empty">Архив пуст —<br>записей ещё нет</div>';
+      return;
+    }
+
+    if (!archiveMonth || !months.includes(archiveMonth)) archiveMonth = months[0];
+    const idx = months.indexOf(archiveMonth);
+    const recs = filterByMonth(archiveMonth);
+
+    let totalPos = 0, totalTon = 0, totalMoney = 0;
+    recs.forEach(r => { totalPos += r.positions; totalTon += r.tonnage; totalMoney += calcMoney(r); });
+
+    const byDay = {};
+    recs.forEach(r => { if (!byDay[r.date]) byDay[r.date] = []; byDay[r.date].push(r); });
+    const days = Object.keys(byDay).sort((a,b) => b.localeCompare(a));
+
+    let html = '<button class="back" id="btnBack">← Назад</button>';
+    html +=
+      '<div class="month-bar">' +
+        '<button id="prevMonth" ' + (idx >= months.length-1 ? 'disabled' : '') + '>‹</button>' +
+        '<div class="month-label">' + monthLabel(archiveMonth) +
+          '<small>месяц ' + (idx+1) + ' из ' + months.length + '</small></div>' +
+        '<button id="nextMonth" ' + (idx <= 0 ? 'disabled' : '') + '>›</button>' +
+      '</div>';
+
+    html +=
+      '<div class="summary">' +
+        '<div class="label">' + monthLabel(archiveMonth) + '</div>' +
+        '<div class="total-money">' + totalMoney.toFixed(2) + ' ₽</div>' +
+        '<div class="sub"><span>Позиций: <b>' + totalPos + '</b></span>' +
+        '<span>Тоннаж: <b>' + totalTon.toLocaleString('ru') + ' кг</b></span></div>' +
+      '</div>';
+
+    html += '<button class="btn btn-small" id="btnAllMonths" style="margin-bottom:20px;">Итоги по всем месяцам</button>';
+
+    days.forEach(d => {
+      byDay[d].forEach(r => {
+        const m = calcMoney(r);
+        const tagClass = r.type === 'crimea' ? 'crimea' : '';
+        html +=
+          '<div class="card">' +
+            '<div class="top">' +
+              '<div><div class="date">' + humanDate(r.date) + '</div>' +
+                '<span class="tag ' + tagClass + '">' + RATES[r.type].name + '</span></div>' +
+              '<button class="del" data-del-date="' + r.date + '" data-del-type="' + r.type + '">✕</button>' +
+            '</div>' +
+            '<div class="row"><span>Позиции</span><b>' + r.positions + ' шт.</b></div>' +
+            '<div class="row"><span>Тоннаж</span><b>' + r.tonnage.toLocaleString('ru') + ' кг</b></div>' +
+            '<div class="row"><span>К оплате</span><b>' + m.toFixed(2) + ' ₽</b></div>' +
+          '</div>';
+      });
+    });
+
+    app.innerHTML = html;
+  }
+
+  function showAllMonthsSummary() {
+    const months = getMonthsWithData();
+    let html = '<button class="back" id="btnBack">← Назад</button>';
+    html += '<div class="summary"><div class="label">Итоги по месяцам</div></div>';
+    const grand = { pos: 0, ton: 0, money: 0 };
+    months.forEach(ym => {
+      const recs = filterByMonth(ym);
+      let pos = 0, ton = 0, money = 0;
+      recs.forEach(r => { pos += r.positions; ton += r.tonnage; money += calcMoney(r); });
+      grand.pos += pos; grand.ton += ton; grand.money += money;
+      html +=
+        '<div class="card">' +
+          '<div class="date" style="margin-bottom:10px;">' + monthLabel(ym) + '</div>' +
+          '<div class="row"><span>Позиций</span><b>' + pos + ' шт.</b></div>' +
+          '<div class="row"><span>Тоннаж</span><b>' + ton.toLocaleString('ru') + ' кг</b></div>' +
+          '<div class="row"><span>Сумма</span><b>' + money.toFixed(2) + ' ₽</b></div>' +
+        '</div>';
+    });
+    html +=
+      '<div class="summary alltime">' +
+        '<div class="label">Всего за всё время</div>' +
+        '<div class="total-money">' + grand.money.toFixed(2) + ' ₽</div>' +
+        '<div class="sub"><span>Позиций: <b>' + grand.pos + '</b></span>' +
+        '<span>Тоннаж: <b>' + grand.ton.toLocaleString('ru') + ' кг</b></span></div>' +
+      '</div>';
+    app.innerHTML = html;
+  }
+
+  app.addEventListener('click', function(e) {
+    const t = e.target;
+
+    if (t.closest('#btnBack')) { go('home'); return; }
+    if (t.closest('#btnResults')) { go('results'); return; }
+    if (t.closest('#btnAdd')) { go('add'); return; }
+    if (t.closest('#btnArchive')) { go('archive'); return; }
+
+    const pbtn = t.closest('#periods button');
+    if (pbtn) { currentPeriod = pbtn.dataset.p; render(); return; }
+
+    if (t.closest('#btnApply')) {
+      customFrom = document.getElementById('from').value;
+      customTo = document.getElementById('to').value;
+      render(); return;
+    }
+
+    const seg = t.closest('#seg button');
+    if (seg) {
+      selectedType = seg.dataset.type;
+      document.querySelectorAll('#seg button').forEach(x => x.classList.remove('active'));
+      seg.classList.add('active');
+      return;
+    }
+
+    if (t.closest('#btnSave')) { submitRecord(); return; }
+
+    const del = t.closest('.del');
+    if (del) {
+      e.stopPropagation();
+      const d = del.dataset.delDate;
+      const ty = del.dataset.delType;
+      askConfirm('Удалить запись?', 'Запись за ' + humanDate(d) + ' (' + RATES[ty].name + ') будет удалена.', () => {
+        records = records.filter(r => !(r.date === d && r.type === ty));
+        save();
+        render();
+        app.scrollTop = 0;
+        toast('Удалено');
+      });
+      return;
+    }
+
+    if (t.closest('#btnClearAll')) {
+      askConfirm('Очистить всё?', 'Все записи будут удалены безвозвратно.', () => {
+        records = [];
+        save();
+        render();
+        app.scrollTop = 0;
+        toast('Очищено');
+      });
+      return;
+    }
+
+    if (t.closest('#prevMonth')) {
+      const months = getMonthsWithData();
+      const idx = months.indexOf(archiveMonth);
+      if (idx < months.length - 1) { archiveMonth = months[idx+1]; render(); }
+      return;
+    }
+    if (t.closest('#nextMonth')) {
+      const months = getMonthsWithData();
+      const idx = months.indexOf(archiveMonth);
+      if (idx > 0) { archiveMonth = months[idx-1]; render(); }
+      return;
+    }
+
+    if (t.closest('#btnAllMonths')) { showAllMonthsSummary(); return; }
+  });
+
+  function askConfirm(title, text, onOk) {
+    const root = document.getElementById('modalRoot');
+    root.innerHTML =
+      '<div class="modal-bg" id="modalBg">' +
+        '<div class="modal">' +
+          '<h3>' + title + '</h3>' +
+          '<p>' + text + '</p>' +
+          '<div class="actions">' +
+            '<button class="cancel" id="mCancel">Отмена</button>' +
+            '<button class="ok" id="mOk">Удалить</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    const close = () => { root.innerHTML = ''; };
+    document.getElementById('mCancel').addEventListener('click', close);
+    document.getElementById('modalBg').addEventListener('click', e => {
+      if (e.target.id === 'modalBg') close();
+    });
+    document.getElementById('mOk').addEventListener('click', () => {
+      close();
+      requestAnimationFrame(() => onOk());
+    });
+  }
+
+  function go(view) { currentView = view; render(); app.scrollTop = 0; }
+  let toastTimer;
+  function toast(msg, isError) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.toggle('error', !!isError);
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
